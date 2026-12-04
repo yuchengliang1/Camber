@@ -1,5 +1,5 @@
 {
-  "purpose": "Two additional complete-pipeline EEG-MEG comparisons",
+  "purpose": "Three FBCSP-LDA modality variants and a bidirectional cross-modal Transformer",
   "fbcsp": {
     "name": "Bimodal FBCSP-LDA fusion",
     "bands_hz": [
@@ -50,7 +50,13 @@
       24
     ],
     "classifier": "training-only StandardScaler and LDA with automatic shrinkage",
-    "reference": "https://doi.org/10.3389/fnins.2012.00039"
+    "reference": "https://doi.org/10.3389/fnins.2012.00039",
+    "variants": {
+      "fbcsp_eeg": "EEG only",
+      "fbcsp_meg": "MEG only",
+      "fbcsp": "EEG and MEG feature fusion"
+    },
+    "selection_scope": "Each variant fits CSP filters, ranks feature pairs and selects its pair count independently within the same inner folds."
   },
   "transformer": {
     "name": "Bidirectional cross-modal Transformer",
@@ -91,7 +97,7 @@
     "bootstrap_seed": 20261025,
     "interval": "percentile",
     "test": "exact paired sign-flip, two-sided",
-    "multiplicity": "Holm across the two additional comparisons"
+    "multiplicity": "Holm across four CAMBER comparisons: FBCSP EEG, FBCSP MEG, FBCSP fusion and Transformer"
   },
   "commands": [
     "python code/02_model_comparison/additional/run.py --source PROJECT_ROOT",

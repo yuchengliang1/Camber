@@ -1,9 +1,8 @@
-"""Nested block evaluation of two additional bimodal baselines.
+"""Nested block evaluation of FBCSP modality variants and a bimodal Transformer.
 
 Run from the project root. Output is resumable only with identical source/data.
 """
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -27,6 +26,7 @@ from models import FBCSPFusion, BidirectionalTransformer, filter_covariances
 EPOCHS = (10, 30, 60)
 PAIRS = (6, 12, 24)
 SEED = 20261204
+FBCSP_CHANNELS = {"fbcsp_eeg": slice(0, 9), "fbcsp_meg": slice(9, 18), "fbcsp": slice(0, 18)}
 
 
 def write_json(path, value):
@@ -104,18 +104,20 @@ def run_subject(index, args):
                     classification_metrics(public["y"][test], saved["probability"])
                 continue
             started = time.monotonic()
-            candidates = PAIRS if method == "fbcsp" else EPOCHS
+            is_fbcsp = method in FBCSP_CHANNELS
+            candidates = PAIRS if is_fbcsp else EPOCHS
             records = {candidate: [] for candidate in candidates}
             validation = {candidate: np.full((150, 3), np.nan) for candidate in candidates}
-            if method == "fbcsp" and covariance is None:
+            if is_fbcsp and covariance is None:
                 covariance = filter_covariances(public["eeg"], public["meg"])
+            selected_covariance = covariance[:, FBCSP_CHANNELS[method]] if is_fbcsp else None
             for inner in fold["inner"]:
                 tr, va = inner["train_indices"], inner["validation_indices"]
                 seed = SEED + index * 10000 + outer * 100 + inner["validation_block"]
-                if method == "fbcsp":
+                if is_fbcsp:
                     model = FBCSPFusion()
-                    features = model.fit_features(covariance[tr], public["y"][tr])
-                    evaluated = model.transform(covariance[va])
+                    features = model.fit_features(selected_covariance[tr], public["y"][tr])
+                    evaluated = model.transform(selected_covariance[va])
                     predictions = {k: model.fit_classifier(features, public["y"][tr], k).predict_features(evaluated) for k in candidates}
                 else:
                     predictions, _, _ = train_transformer(public, tr, va, candidates, seed)
@@ -124,15 +126,15 @@ def run_subject(index, args):
                     records[candidate].append(score(public["y"][va], predictions[candidate]))
                 print(f"{subject} fold={outer} {method} inner={inner['validation_block']} done", flush=True)
             best = min(candidates, key=lambda k: (-sum(r["correct"] for r in records[k]), sum(r["cross_entropy"] for r in records[k]), k))
-            write_json(output / f"{method}_selection.json", {"selected": best, "candidates": records, "train_indices": train.tolist(), "test_indices": test.tolist(), "unit": "CSP pairs" if method == "fbcsp" else "epochs"})
+            write_json(output / f"{method}_selection.json", {"selected": best, "candidates": records, "train_indices": train.tolist(), "test_indices": test.tolist(), "unit": "CSP pairs" if is_fbcsp else "epochs"})
             np.savez_compressed(output / f"{method}_inner_predictions.npz", indices=train, y=public["y"][train], **{str(k): v[train] for k, v in validation.items()})
-            if method == "fbcsp":
+            if is_fbcsp:
                 model = FBCSPFusion()
-                features = model.fit_features(covariance[train], public["y"][train])
+                features = model.fit_features(selected_covariance[train], public["y"][train])
                 model.fit_classifier(features, public["y"][train], best)
-                probability = model.predict_features(model.transform(covariance[test]))
+                probability = model.predict_features(model.transform(selected_covariance[test]))
                 import joblib
-                joblib.dump(model, output / "fbcsp_model.joblib")
+                joblib.dump(model, output / f"{method}_model.joblib")
             else:
                 predictions, model, scale = train_transformer(public, train, test, (best,), SEED + index * 10000 + outer * 100 + 99)
                 probability = predictions[best]
@@ -148,10 +150,10 @@ def run_subject(index, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT)
-    parser.add_argument("--output", type=Path, default=ROOT / "local_runs/additional_baselines_20261204")
+    parser.add_argument("--output", type=Path, default=ROOT / "local_runs/fbcsp_modalities_20261204")
     parser.add_argument("--subjects", nargs="+", type=int, default=list(range(1, 13)))
     parser.add_argument("--folds", type=int, default=5, choices=range(1, 6))
-    parser.add_argument("--methods", nargs="+", choices=("fbcsp", "transformer"), default=["fbcsp", "transformer"])
+    parser.add_argument("--methods", nargs="+", choices=(*FBCSP_CHANNELS, "transformer"), default=[*FBCSP_CHANNELS, "transformer"])
     args = parser.parse_args()
     torch.set_num_threads(2)
     torch.use_deterministic_algorithms(True)
