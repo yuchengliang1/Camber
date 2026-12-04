@@ -1,0 +1,100 @@
+{
+  "purpose": "Two additional complete-pipeline EEG-MEG comparisons",
+  "fbcsp": {
+    "name": "Bimodal FBCSP-LDA fusion",
+    "bands_hz": [
+      [
+        4,
+        8
+      ],
+      [
+        8,
+        12
+      ],
+      [
+        12,
+        16
+      ],
+      [
+        16,
+        20
+      ],
+      [
+        20,
+        24
+      ],
+      [
+        24,
+        28
+      ],
+      [
+        28,
+        32
+      ],
+      [
+        32,
+        36
+      ],
+      [
+        36,
+        40
+      ]
+    ],
+    "filter": "Chebyshev II, 3 dB passband loss, 30 dB stop attenuation, 2 Hz transitions, forward-backward filtering",
+    "csp": "one-vs-rest per band and modality, two extreme eigenvector pairs, covariance regularization 0.001",
+    "features": "log normalized projected variance, concatenation across modalities",
+    "selection": "training-only mutual information, retain partners of selected CSP features",
+    "candidate_pair_counts": [
+      6,
+      12,
+      24
+    ],
+    "classifier": "training-only StandardScaler and LDA with automatic shrinkage",
+    "reference": "https://doi.org/10.3389/fnins.2012.00039"
+  },
+  "transformer": {
+    "name": "Bidirectional cross-modal Transformer",
+    "input_shape": [
+      64,
+      1000
+    ],
+    "scaling": "channel RMS fitted on training trials",
+    "embedding": "separate Conv1d(64,32,kernel=25,stride=25), GELU, average pool 5, yielding 8 tokens",
+    "position": "learned (8,32), shared across modalities",
+    "cross_attention": "two separately parameterized four-head cross-attention blocks using original opposite-modality tokens as keys/values",
+    "block": "attention residual and LayerNorm, Linear32-64-GELU-Dropout-Linear64-32 residual and LayerNorm",
+    "head": "temporal mean, concatenate, LayerNorm64, Dropout, Linear64-3",
+    "dropout": 0.2,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.001,
+    "batch_size": 30,
+    "gradient_norm_limit": 1.0,
+    "candidate_epochs": [
+      10,
+      30,
+      60
+    ],
+    "reference": "https://doi.org/10.18653/v1/P19-1656",
+    "adaptation": "compact two-modality model inspired by directional cross-modal attention"
+  },
+  "validation": {
+    "outer": "five held-out blocks per participant, existing split.json",
+    "inner": "four block folds within each outer training partition",
+    "selection": "pooled correct count, then lower cross entropy, then smaller candidate",
+    "seed": 20261204,
+    "participants": 12
+  },
+  "statistics": {
+    "bootstrap_unit": "participant",
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20261025,
+    "interval": "percentile",
+    "test": "exact paired sign-flip, two-sided",
+    "multiplicity": "Holm across the two additional comparisons"
+  },
+  "commands": [
+    "python code/02_model_comparison/additional/run.py --source PROJECT_ROOT",
+    "python code/02_model_comparison/additional/summarize.py --source PROJECT_ROOT"
+  ]
+}
