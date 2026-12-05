@@ -1,0 +1,12 @@
+{
+  "status": "Locked before outer evaluation; exploratory development on a previously studied dataset",
+  "splits": "12 participants x 5 outer held blocks; four inner held blocks; bank, scaling and all selection fitted inside training partitions",
+  "statistics": {"pairs_per_class_per_band": [1, 2], "shrinkage": [0.01, 0.1], "selection": "CSP configuration, static epoch and mixing selected by inner fusion accuracy, then NLL, then candidate order", "CCA": false},
+  "anchor": {"epochs": 40, "learning_rate": 0.001, "independent_frozen_CSP_and_scaler": true},
+  "static": {"epochs": [30, 60, 120], "learning_rate": 0.001, "mixing_grid": [0.05, 0.25, 0.5, 0.75, 0.95], "expert_temporal_weights": "uniform", "branch_weights": "global learned"},
+  "joint": {"epochs": [0, 15, 30], "learning_rate": 0.0003, "projection_lr_ratio": [0.05, 0.1], "projection_penalty": 0.1, "penalty_definition": "mean squared deviation of row-normalized filters from initial row-normalized CSP", "structured_auxiliary_CE": 0.2, "main_loss": "final mixed probability cross entropy", "lambda_inputs": ["confidence", "confidence_energy"], "confidence_inputs": "entropy/log(3) and top-two probability margin of each route, total-variation disagreement; detached before gate only", "energy_inputs": "two modality log mean window/band/channel powers standardized on training trials", "lambda": "sigmoid(logit(inner-selected static mixture) + linear(summary)); residual initialized zero", "other_gates": "zero-initialized linear expert, temporal and branch gates on CSP features", "parameters": "jointly update structured CSP, encoders, heads and gates; Anchor entire path frozen"},
+  "optimizer": {"name": "AdamW", "weight_decay": 0.001, "batch_size": 30, "seed": 20261206, "gradient_clip": 5},
+  "selection": "Sequential: fusion-selected CSP/static warm start, then joint configuration and duration from inner OOF accuracy/NLL. Zero-update candidate retained. No outer results released until all 60 selections locked.",
+  "report": "Participant-level percentile bootstrap 10000 draws; one predeclared joint-minus-static contrast; component either-correct rate is a hard-selection reference, not a probability-mixture upper bound.",
+  "scope": "Independent experiment. Original manuscripts and results unchanged. No Walsh initialization, teacher outputs or original lambda used as training inputs. Route one deferred."
+}
