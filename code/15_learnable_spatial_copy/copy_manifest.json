@@ -1,0 +1,12 @@
+{
+  "source": "code\\00_shared\\models\\hierarchical_pair_anchor_models_v25.py",
+  "source_sha256": "a1c22a219b12996f23125ebe60a56ccdc7b5d8d18b2a448836e0ecce23b033cf",
+  "architecture_sha256": "bb495f8b53c957e5ef343b483e29c957cca8c0fd4e22c0a2f87e69830a84c7ae",
+  "changes": [
+    "Replaced fixed coordinate bank with two unconstrained Linear(64,24,bias=False) modules.",
+    "Removed registry-file and project-path dependencies.",
+    "Retained original downstream operations, role interfaces, calibration and mixture equations.",
+    "Removed original fixed-coordinate self-tests; independent verification supplied."
+  ],
+  "interpretation": "Weight-transferred forward equivalence, not training or independent recovery of the original spatial prior."
+}
