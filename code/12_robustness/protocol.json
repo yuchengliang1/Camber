@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-05",
+  "scope": "Independent experiments only; manuscript sources remain unchanged.",
+  "participants": 12,
+  "outer_folds": 5,
+  "training_config": "Same archived fold-specific seeds, optimizer, learning rates, batch size, 120 main epochs and 40 Anchor epochs.",
+  "random_design_seeds": [
+    4101,
+    4102,
+    4103
+  ],
+  "basis": {
+    "reference": "Existing Walsh-Hadamard projections",
+    "random": "24 orthonormal directions per modality in the 63-dimensional zero-mean channel subspace; QR-normalized Gaussian rotation; independent modality draws; fixed across all participants/folds",
+    "dct": "First 24 non-DC orthonormal DCT-II directions over stored channel order; deterministic diagnostic, not anatomical ordering"
+  },
+  "indices": {
+    "slots": 24,
+    "sets": [
+      "Direct",
+      "Interaction",
+      "Bidirectional",
+      "Anchor task",
+      "Controller",
+      "Branch marker",
+      "Anchor route"
+    ],
+    "permutation": "One shared slot permutation across modalities for each seed; preserves the active feature set, channel order, slot counts and model parameter count. Background and decoy arrays are unused and excluded."
+  },
+  "gates": {
+    "temporal_scale": [
+      1.4,
+      1.75,
+      2.1
+    ],
+    "branch_scale": [
+      1.8,
+      2.25,
+      2.7
+    ],
+    "mix_scale": [
+      1.8,
+      2.25,
+      2.7
+    ],
+    "scale_design": "One factor at a time. mix_scale also affects the original Anchor pretraining weights because the model shares that rule.",
+    "shared_residual_bound": [
+      0.05,
+      0.12,
+      0.25,
+      0.5
+    ],
+    "residual_scope": "Simultaneously changes the temporal, branch and final-mixture residual bounds; expert bound 0.15 remains unchanged.",
+    "free_matched_anchor": "Learned expert/temporal/branch logits and sigmoid mixture with no prescribed support or residual cap; retain original weighted Anchor pretraining.",
+    "free_uniform_anchor": "Same free gates, uniform Anchor pretraining; removes prior-derived loss weights as well.",
+    "initialization": "Free mixture MLP: regular hidden-layer initialization, zero output layer. Original all-zero two-layer residual initialization cannot learn an input-dependent hidden representation and is retained only in the reference.",
+    "probability_constraints": "Softmax/sigmoid retained for valid probabilities; free mixture has no 0.02/0.98 clip."
+  },
+  "baselines": {
+    "epoch_candidates": [
+      10,
+      30,
+      60,
+      120
+    ],
+    "reason_retain_10": "Keep the old candidate set and add 120; avoid excluding a previously viable early checkpoint.",
+    "eegnet": [
+      "broad EEG",
+      "broad MEG",
+      "broad decision fusion",
+      "broad feature fusion",
+      "band EEG",
+      "band MEG",
+      "band decision fusion",
+      "band feature fusion"
+    ],
+    "fusion_head": "Select head duration on inner folds as well; save fixed-30 head as secondary diagnostic with the same selected backbones.",
+    "transformer": "Same bidirectional architecture and optimizer as previous run; extend epoch ceiling only.",
+    "selection": "Only the four inner validation blocks; maximize correct count, then minimize cross entropy, then shorter duration.",
+    "budget_interpretation": "Equal maximum epochs does not imply equal FLOPs, parameter count, optimizer steps or total nested-search compute. Record these separately where measurable."
+  },
+  "statistics": {
+    "unit": "Participant, never fold or random seed.",
+    "random_controls": "Report all three seeds; average seed results within each participant before cohort inference.",
+    "bootstrap": "10000 participant resamples, percentile intervals, seed 20261205",
+    "families": "Basis/DCT/index aggregate comparisons form one family of three; nine constant perturbations plus two free-gate controls form one family of eleven; no seed selection."
+  },
+  "counts": {
+    "CAMBER_configurations_including_reference": 19,
+    "CAMBER_outer_fits": 1140,
+    "baseline_outer_evaluations": 180,
+    "baseline_training_trajectories": 2100
+  },
+  "interpretation": [
+    "A basis replacement changes the representational subspace and is not by itself evidence of leakage or overfitting.",
+    "Index permutation preserves the total active subspace and tests dependence on role allocation.",
+    "Free gates with unchanged training hyperparameters test the specified replacement, not the best possible freely optimized gating architecture.",
+    "All configurations are fixed before inspecting their final test results; no post-hoc seed selection."
+  ]
+}
