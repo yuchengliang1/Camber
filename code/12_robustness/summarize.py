@@ -107,7 +107,37 @@ def main(control_root,budget_root,output):
         ci=np.quantile(v[boot].mean(1),[.025,.975])
         budget_rows.append({'method':name,'accuracy_pct':float(v.mean()),'participant_ci_low':float(ci[0]),'participant_ci_high':float(ci[1])})
     write_csv(output/'extended_budget_accuracy.csv',budget_rows)
+    comparisons=[]
+    for name,v in budgets.items():
+        previous=[]
+        for s in range(1,13):
+            source=ROOT/'data'/f'sub{s:02d}'/'paired_mi.npz'
+            if name=='transformer':
+                path=ROOT/'local_runs/additional_baselines_20261204'/f'sub{s:02d}'/'transformer_oof.npz'
+                key='probability'
+            else:
+                kind,method=name.split('_',1)
+                path=ROOT/'results/02_model_comparison'/f'eegnet_{kind}'/f'sub{s:02d}'/'oof_predictions.npz'
+                suffix={'eeg':'eeg','meg':'meg','decision_fusion':'decision','feature_fusion':'feature_concat','feature_fusion_head30':'feature_concat'}[method]
+                key=('eegnet_' if kind=='broad' else 'eegnet_band_')+suffix
+            if not path.exists():break
+            with np.load(path) as old,np.load(source) as public:
+                np.testing.assert_array_equal(old['y'],public['y'])
+                np.testing.assert_array_equal(old['block'],public['block'])
+                previous.append(100*np.mean(old[key].argmax(1)==old['y']))
+        if len(previous)!=12:continue
+        previous=np.array(previous);delta=v-previous
+        ci=np.quantile(delta[boot].mean(1),[.025,.975])
+        row={'method':name,'archived_accuracy_pct':float(previous.mean()),'extended_accuracy_pct':float(v.mean()),'extended_minus_archived_pp':float(delta.mean()),'paired_ci_low':float(ci[0]),'paired_ci_high':float(ci[1]),'comparison_note':('encoder ceiling plus nested head budget selection' if name.endswith('_feature_fusion') else 'extended epoch ceiling; original fusion-head duration retained where applicable')}
+        if 'reference' in controls:
+            gain=controls['reference']-v;limits=np.quantile(gain[boot].mean(1),[.025,.975])
+            row.update(reference_minus_extended_pp=float(gain.mean()),reference_gain_ci_low=float(limits[0]),reference_gain_ci_high=float(limits[1]))
+        comparisons.append(row)
+    write_csv(output/'budget_comparisons.csv',comparisons)
     print(json.dumps(status),flush=True)
+    if len(controls)==len(configurations()):
+        from report import make_report
+        make_report(output)
 
 
 if __name__=='__main__':
