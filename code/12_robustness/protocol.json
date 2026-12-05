@@ -25,7 +25,7 @@
       "Branch marker",
       "Anchor route"
     ],
-    "permutation": "One shared slot permutation across modalities for each seed; preserves the active feature set, channel order, slot counts and model parameter count. Background and decoy arrays are unused and excluded."
+    "permutation": "One shared slot permutation across modalities for each seed; preserves the spatial-direction set, channel order, slot counts and model parameter count. Band-specific slots and shared-across-band slots can exchange directions, so the full extracted feature-value set is NOT preserved. This jointly tests role and frequency-band allocation. Background and decoy arrays are unused and excluded."
   },
   "gates": {
     "temporal_scale": [
@@ -93,7 +93,7 @@
   },
   "interpretation": [
     "A basis replacement changes the representational subspace and is not by itself evidence of leakage or overfitting.",
-    "Index permutation preserves the total active subspace and tests dependence on role allocation.",
+    "Index permutation preserves the spatial-direction set but jointly changes role and band allocation; it does not isolate pure routing of unchanged extracted features.",
     "Free gates with unchanged training hyperparameters test the specified replacement, not the best possible freely optimized gating architecture.",
     "All configurations are fixed before inspecting their final test results; no post-hoc seed selection."
   ]

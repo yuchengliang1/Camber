@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from controls import ROOT
 
 NAMES={
-    'basis_dct':'DCT basis','basis_random_seed_mean':'Random orthogonal basis','index_permutation_seed_mean':'Permuted feature roles',
+    'basis_dct':'DCT basis','basis_random_seed_mean':'Random orthogonal basis','index_permutation_seed_mean':'Permuted role/band allocation',
     'temporal_scale_minus20':'Temporal scale: 1.40','temporal_scale_plus20':'Temporal scale: 2.10',
     'branch_scale_minus20':'Branch scale: 1.80','branch_scale_plus20':'Branch scale: 2.70',
     'mix_scale_minus20':'Mixture scale: 1.80','mix_scale_plus20':'Mixture scale: 2.70',
@@ -83,7 +83,7 @@ def make_report(folder):
         budget_audit_text+=selection_table
     doc=f'''<!doctype html><html lang="zh"><meta charset="utf-8"><title>CAMBER 独立稳健性实验</title><style>body{{max-width:1200px;margin:35px auto;padding:0 24px;font:16px/1.65 system-ui,sans-serif;color:#22323e}}table{{width:100%;border-collapse:collapse;font-size:14px;margin:20px 0}}td,th{{padding:8px;border-bottom:1px solid #dce3e7;text-align:left}}th{{background:#f1f5f7}}img{{width:100%}}.note{{color:#5c6a75}}h1,h2{{line-height:1.3}}</style>
 <h1>CAMBER 独立稳健性与训练预算实验</h1><p>论文原文和原始结果未改动。CAMBER对照完成{status['control_completed']}/{status['control_expected']}折次；外部基线完成{status['budget_completed']}/{status['budget_expected']}个外层评估。</p>
-<h2>已经得到的主要结论</h2><p><b>固定特征基底和角色分配存在较强依赖。</b>同环境参照为{ref:.2f}%；DCT为{dct:.2f}%，三个随机正交基底的平均值为{random:.2f}%，三个索引重排的平均值为{perm:.2f}%。因此不能宣称当前模型对任意固定基底或任意角色分配均稳健。基底替换也改变了表示空间，下降本身不证明数据泄漏或过拟合；索引重排保留总的有效特征集合，其下降更直接表明角色分配的重要性。</p>
+<h2>已经得到的主要结论</h2><p><b>固定特征基底及其角色/频带配置存在较强依赖。</b>同环境参照为{ref:.2f}%；DCT为{dct:.2f}%，三个随机正交基底的平均值为{random:.2f}%，三个索引重排的平均值为{perm:.2f}%。因此不能宣称当前模型对任意固定基底或输入配置均稳健。基底替换也改变了表示空间，下降本身不证明数据泄漏或过拟合。索引重排保留空间投影方向的集合，但部分方向仅用于指定频带，另一些用于两个频带；重排同时改变角色和频带分配，因此并不保证提取后的全部特征值集合不变，也不能将下降完全归因于角色分配。</p>
 <p><b>先验常数的小幅扰动相对稳定，但这不等于不依赖先验设计。</b>1.75及两处2.25分别±20%的结果接近参照。残差上界0.50取得更高的描述性均值，但其Holm校正p值为{float(result['residual_0.50']['p_holm']):.4f}，不能作为统计上确认的改进，也不应利用这些测试结果直接替换默认参数。</p>
 <p><b>在当前固定训练设置下，自由门控低于先验门控。</b>保留原Anchor加权的自由门控为{float(result['free_gates_matched_anchor']['accuracy_pct']):.2f}%，改为均匀Anchor预训练为{free:.2f}%。两组结果接近。此对照检验的是指定自由门控及相同优化设置，不能外推为所有自由门控架构均较差。自由门控移除了固定支持项、残差限幅和最终0.02–0.98截断，仍使用softmax/sigmoid保证概率合法。</p>
 <img src="robustness_controls.svg" alt="稳健性对照结果"><p class="note">灰点为12名受试者配对差值，菱形为均值，横线为10,000次受试者bootstrap的95%百分位区间。随机基底和索引重排先在每名受试者内平均3个种子。不同面板横轴范围不同，刻度均为百分点；零线表示无差异。</p>
@@ -93,7 +93,7 @@ def make_report(folder):
 {budget_change_table}<p class="note">上表比较全部12名受试者的旧存档与新评估，区间以受试者配对差值重采样。feature_fusion同时改变了分类头预算选择；feature_fusion_head30保留原分类头30轮设置，更直接反映编码器预算扩展。表中的区间为描述性未校正区间，不据此添加显著性判断。旧存档与当前运行的环境差异也可能影响结果。</p>
 <h2>核查和适用范围</h2><p>{audit_text} 特征缓存与原始实现的前向值和梯度已通过一致性检查；新的EEGNet候选轨迹与原训练器独立重启候选的权重及预测一致。</p>
 {budget_audit_text}
-<p>DCT方向按保存的通道顺序定义，并非按皮层距离定义；随机正交方向限制在去除直流的63维子空间。索引重排仅涉及24个实际使用的坐标，保留坐标集合和各角色维数。混合系数先验斜率扰动也影响共享该规则的Anchor预训练加权。自由门控对照中，混合MLP采用非零隐藏层初始化、零输出层初始化，使其能学习输入依赖；原始参照未修改。</p>
+<p>DCT方向按保存的通道顺序定义，并非按皮层距离定义；随机正交方向限制在去除直流的63维子空间。索引重排涉及每种模态配置的24个方向，保留空间方向集合和各角色维数，但没有固定每个方向原有的频带用途。混合系数先验斜率扰动也影响共享该规则的Anchor预训练加权。自由门控对照中，混合MLP采用非零隐藏层初始化、零输出层初始化，使其能学习输入依赖；原始参照未修改。</p>
 <p>输入数据、原模型、原投影文件及论文均未覆盖。所有模型、预测、训练记录和统计输出存于独立的local_runs目录。{completion_text}</p></html>'''
     (folder/'analysis_report.html').write_text(doc,encoding='utf-8')
     print(folder/'analysis_report.html')

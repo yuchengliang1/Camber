@@ -1,0 +1,72 @@
+{
+  "scope": "Independent new model variants; manuscript and archived model unchanged",
+  "splits": "12 participants, 5 outer held blocks; four inner held blocks; all bank/scaler/feature selection fitted on each inner training set",
+  "bands_hz": [
+    [
+      8,
+      13
+    ],
+    [
+      18,
+      30
+    ]
+  ],
+  "windows": 8,
+  "statistics": {
+    "CSP": "OVR generalized eigendecomposition; one or two extreme pairs per class per band; rows normalized, not Euclidean orthogonalized",
+    "covariance_shrinkage": [
+      0.01,
+      0.1
+    ],
+    "CSP_selection": "inner matched pooled-log-power shrinkage-LDA accuracy, then NLL",
+    "CCA": "two paired canonical directions per band; shrinkage equals selected CSP shrinkage; per-trial centered-window covariances averaged; no label use in CCA",
+    "feature_scaling": "training windows only; std floor 0.05"
+  },
+  "network": {
+    "branches": "direct EEG, direct MEG, product/difference interaction, separate ordered bidirectional encoders; 16-dimensional tokens",
+    "anchor": "same CSP pool, temporal mean, 16-unit MLP, 40 epochs uniform cross entropy, frozen",
+    "structured": "120 maximum epochs, AdamW lr0.001 wd0.001 batch30; CE of structured prediction",
+    "static_aggregation": "uniform expert and temporal weights; learned global four-branch softmax; final probability mixing constant selected on inner folds",
+    "epochs": [
+      30,
+      60,
+      120
+    ],
+    "mixing_candidates": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "initialization": "Layer-name-derived seeds match common layers across feature families, including identical Anchor initialization and pretraining order."
+  },
+  "adapters": {
+    "base": "CSP or CSP+CCA selected only by inner scores; freeze existing weights; compare each adapter independently",
+    "projection": "row-normalized residual CSP and optional CCA filters for structured branches only; original statistical CSP retained for frozen Anchor; lr0.0001, penalty0.01 times mean squared residual",
+    "features": "independent sparsemax feature multipliers per modality and direct/pair/directional role, uniform identity initialization; features may be shared; no one-to-one permutation",
+    "gates": "zero-initialized linear expert, temporal and branch gates on standardized CSP window features; initial output matches static base; no high-power-means-reliable rule; final mixture remains inner-selected constant",
+    "epochs": [
+      0,
+      10,
+      30
+    ],
+    "selection": "inner validation accuracy/NLL; zero-update candidate included; adapter combinations not evaluated"
+  },
+  "interpretation": [
+    "Not initialized from Walsh-Hadamard or archived CAMBER weights.",
+    "Not a claim of an accuracy target or of absence of all possible bias.",
+    "CCA augmentation changes interaction input dimension; not parameter matched.",
+    "Frozen-backbone adapters are conservative first tests, not exhaustive end-to-end optimization.",
+    "Selection is sequential: CSP parameters via LDA, base family/epoch via static model, adapter duration/mixture via validation."
+  ],
+  "variants": [
+    "csp_lda",
+    "csp_static",
+    "csp_cca_static",
+    "selected_static",
+    "projection",
+    "features",
+    "gates"
+  ]
+}
